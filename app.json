@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "ConserveField",
+    "slug": "conservefield",
+    "version": "1.0.0",
+    "orientation": "default",
+    "web": { "bundler": "metro" },
+    "plugins": [["expo-camera", {
+      "cameraPermission": "Allow ConserveField to photograph collection condition evidence.",
+      "recordAudioAndroid": false
+    }]]
+  }
+}

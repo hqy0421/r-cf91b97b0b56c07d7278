@@ -1,0 +1,30 @@
+{
+  "name": "conservefield",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo/AppEntry.js",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "start": "expo start --offline",
+    "web": "expo start --web --offline",
+    "build:web": "expo export --platform web",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "demo": "node scripts/replay.mjs"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "6.1.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "54.0.33",
+    "expo-camera": "17.0.10",
+    "expo-file-system": "19.0.21",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-web": "0.21.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.17",
+    "typescript": "5.9.3"
+  }
+}
