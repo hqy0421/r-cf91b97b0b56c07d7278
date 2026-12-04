@@ -4,7 +4,7 @@ import { comparisonSeries } from "../assessment/comparisons.ts";
 import type { Comparison, ObjectRecord } from "../assessment/evidence.ts";
 import type { Workbook } from "../journal/workbook.ts";
 import { ComparisonView, EvidencePhoto } from "./Review.tsx";
-import { Action, Panel, timeLabel, ui } from "./design.tsx";
+import { Action, Panel, recordTimeLabel, ui } from "./design.tsx";
 
 const options = ["all", "stable", "uncertain", "longer", "shorter"] as const;
 const views = ["any", "front", "reverse", "oblique"] as const;
@@ -50,7 +50,7 @@ export function ComparisonHistory({ object, book }: { object: ObjectRecord; book
         const id = row.before.id + "/" + row.after.id;
         return <View key={id} style={ui.stack}>
           <Text style={[ui.body, ui.bold]}>{row.before.id} → {row.after.id}</Text>
-          <Text style={ui.muted}>{timeLabel(row.before.capturedAt)} to {timeLabel(row.after.capturedAt)}</Text>
+          <Text style={ui.muted}>{recordTimeLabel(row.before)} to {recordTimeLabel(row.after)}</Text>
           <Text style={ui.muted}>{row.days.toFixed(2)} days between photographs</Text>
           <ComparisonView result={row.result} />
           <Action text={detail === id ? "Hide paired photos" : "View paired photos"} selected={detail === id}

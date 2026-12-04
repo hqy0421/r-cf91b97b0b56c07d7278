@@ -7,7 +7,8 @@ import { observationsFor } from "../assessment/evidence.ts";
 import type { CareCommand } from "../journal/care.ts";
 import type { Session, Workbook } from "../journal/workbook.ts";
 import { EvidencePhoto } from "./Review.tsx";
-import { Action, Entry, Panel, errorText, parseTime, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, errorText, parseTime, recordTimeLabel, ui } from "./design.tsx";
+import { localClockAt } from "../time/clock.ts";
 
 const states = ["all", "overdue", "open", "completed"] as const;
 
@@ -75,7 +76,7 @@ export function CareRegister({ object, book, session }: { object: ObjectRecord; 
       {record.rows.length === 0 && <Text style={ui.muted}>No care actions match the current selection.</Text>}
       {record.rows.slice(0, page).map((row) => <View key={row.item.id} style={row.state === "overdue" ? ui.warn : ui.standout}>
         <Text style={[ui.body, ui.bold]}>{row.item.action} · {row.point}</Text>
-        <Text style={ui.muted}>{row.item.priority} · {row.state} · Due {timeLabel(row.item.dueAt)}</Text>
+        <Text style={ui.muted}>{row.item.priority} · {row.state} · Due {recordTimeLabel({ at: row.item.dueAt, local: row.item.dueLocal })}</Text>
         <Action text={`Open ${row.item.id}`} selected={row.item.id === chosen} onPress={() => choose(row.item.id)} />
       </View>)}
       {page < record.rows.length && <Action text="Show more actions" onPress={() => setPage(page + 8)} />}
@@ -107,11 +108,13 @@ function CareForm({ object, photos, busy, submit }: {
   async function save() {
     setError("");
     try {
+      const openedAt = Date.now();
       const dueAt = parseTime(due);
       await submit({
         kind: "care-open",
         value: { objectId: object.id, anchorId, evidenceId: photoId, action, openedBy: operator,
-          openedAt: Date.now(), dueAt, priority, note },
+          openedAt, openedLocal: localClockAt(openedAt),
+          dueAt, dueLocal: localClockAt(dueAt, "UTC"), priority, note },
       }, "Care action assigned.");
     } catch (error) {
       setError(errorText(error));
@@ -123,7 +126,7 @@ function CareForm({ object, photos, busy, submit }: {
       selected={row.id === anchorId} onPress={() => { setAnchor(row.id); setPhoto(""); setOffset(0); }} />)}</View>
     <Text style={ui.muted}>Choose the photograph that prompted the action.</Text>
     <View style={ui.row}>{rows.slice(offset, offset + 6).map((row) => <Action key={row.id}
-      text={`${row.id} · ${timeLabel(row.capturedAt)}`} selected={photoId === row.id} onPress={() => setPhoto(row.id)} />)}</View>
+      text={`${row.id} · ${recordTimeLabel(row)}`} selected={photoId === row.id} onPress={() => setPhoto(row.id)} />)}</View>
     <View style={ui.row}>
       {offset > 0 && <Action text="Newer photos" onPress={() => setOffset(offset - 6)} />}
       {offset + 6 < rows.length && <Action text="Older photos" onPress={() => setOffset(offset + 6)} />}
@@ -155,9 +158,11 @@ function CareDetail({ item, point, state, photo, busy, submit }: {
   const [close, showClose] = useState(false);
 
   async function complete() {
+    const closedAt = Date.now();
     const changed = await submit({
       kind: "care-close",
-      value: { objectId: item.objectId, taskId: item.id, closedAt: Date.now(), closedBy: operator, result: note },
+      value: { objectId: item.objectId, taskId: item.id, closedAt, closedBy: operator,
+        closedLocal: localClockAt(closedAt), result: note },
     }, "Care action completed.");
     if (changed) showClose(false);
   }
@@ -165,8 +170,8 @@ function CareDetail({ item, point, state, photo, busy, submit }: {
   return <Panel title={item.action}>
     <Text style={ui.body}>{item.id} · {point} · {item.priority} · {state}</Text>
     <Text style={ui.body}>{item.note}</Text>
-    <Text style={ui.muted}>Assigned by {item.openedBy} · {timeLabel(item.openedAt)}</Text>
-    <Text style={ui.muted}>Due {timeLabel(item.dueAt)}</Text>
+    <Text style={ui.muted}>Assigned by {item.openedBy} · {recordTimeLabel({ at: item.openedAt, local: item.openedLocal })}</Text>
+    <Text style={ui.muted}>Due {recordTimeLabel({ at: item.dueAt, local: item.dueLocal })}</Text>
     <Text style={photo ? ui.muted : ui.error}>
       {photo ? `Original evidence ${item.evidenceId}` : `Original evidence ${item.evidenceId} unavailable`}
     </Text>
@@ -175,7 +180,7 @@ function CareDetail({ item, point, state, photo, busy, submit }: {
     {photo && show && <EvidencePhoto observation={photo} />}
     {item.closure ? <>
       <Text style={ui.body}>{item.closure.result}</Text>
-      <Text style={ui.muted}>Completed by {item.closure.closedBy} · {timeLabel(item.closure.closedAt)}</Text>
+      <Text style={ui.muted}>Completed by {item.closure.closedBy} · {recordTimeLabel({ at: item.closure.closedAt, local: item.closure.closedLocal })}</Text>
     </> : <>
       <Action text={close ? "Cancel completion" : "Record completion"} selected={close}
         onPress={() => showClose(!close)} />

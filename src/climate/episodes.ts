@@ -1,6 +1,7 @@
 import { conditionLimits, excursions } from "./conditions.ts";
 import type { Reading } from "./conditions.ts";
 import type { ObjectRecord } from "../assessment/evidence.ts";
+import type { LocalClock } from "../time/clock.ts";
 
 export type Excursion = {
   location: string;
@@ -8,6 +9,9 @@ export type Excursion = {
   direction: "low" | "high";
   from: number;
   to: number;
+  /** Original local clocks of the first and last flagged readings. */
+  fromLocal?: LocalClock | null;
+  toLocal?: LocalClock | null;
   readings: string[];
   extremum: number;
   boundary: number;
@@ -49,12 +53,15 @@ export function excursionEpisodes(object: ObjectRecord, readings: readonly Readi
       const current = active.get(group);
       if (current) {
         current.to = row.at;
+        current.toLocal = row.local ?? null;
         current.maximumGap = Math.max(gap, current.maximumGap);
         current.extremum = direction === "low" ? Math.min(value, current.extremum) : Math.max(value, current.extremum);
         current.readings.push(row.id);
       } else {
         active.set(group, {
-          location: row.location, metric: spec.metric, from: row.at, to: row.at, readings: [row.id],
+          location: row.location, metric: spec.metric, from: row.at, to: row.at,
+          fromLocal: row.local ?? null, toLocal: row.local ?? null,
+          readings: [row.id],
           direction, extremum: value, boundary: direction === "low" ? spec.min : spec.max, maximumGap: 0,
         });
       }

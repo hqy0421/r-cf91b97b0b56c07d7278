@@ -5,7 +5,8 @@ import { viewRound } from "../assessment/rounds.ts";
 import type { RoundPoint } from "../assessment/rounds.ts";
 import type { Command, Session, Workbook } from "../journal/workbook.ts";
 import { ComparisonView, EvidencePhoto } from "./Review.tsx";
-import { Action, Entry, Panel, errorText, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, errorText, recordTimeLabel, ui } from "./design.tsx";
+import { localClockAt } from "../time/clock.ts";
 
 export function InspectionRounds({ object, book, session }: { object: ObjectRecord; book: Workbook; session: Session }) {
   const own = useMemo(() => (book.rounds ?? []).filter((row) => row.objectId === object.id).reverse(),
@@ -46,8 +47,10 @@ export function InspectionRounds({ object, book, session }: { object: ObjectReco
   }
 
   async function begin() {
+    const when = Date.now();
     const next = await write({
-      kind: "round-start", value: { objectId: object.id, label: name, operator, anchors: points, when: Date.now() },
+      kind: "round-start", value: { objectId: object.id, label: name, operator, anchors: points, when,
+        whenLocal: localClockAt(when) },
     }, "Inspection round started.");
     if (!next) return;
     choose(next.rounds?.at(-1)?.id ?? "");
@@ -57,18 +60,21 @@ export function InspectionRounds({ object, book, session }: { object: ObjectReco
 
   async function note(point: RoundPoint, photo: string, memo: string, staff: string) {
     if (!round) return;
+    const at = Date.now();
     const next = await write({
       kind: "round-point",
       value: { objectId: object.id, roundId: round.id, anchorId: point.id, observationId: photo,
-        note: memo, operator: staff, at: Date.now() },
+        note: memo, operator: staff, at, local: localClockAt(at) },
     }, "Inspection recorded.");
     if (next) setEntry("");
   }
 
   async function close() {
     if (!round || !view || view.pending.length || view.needsRecovery) return;
+    const at = Date.now();
     const next = await write({
-      kind: "round-close", value: { objectId: object.id, roundId: round.id, operator, at: Date.now() },
+      kind: "round-close", value: { objectId: object.id, roundId: round.id, operator, at,
+        local: localClockAt(at) },
     }, "Round finished.");
     if (next) setClosed(true);
   }
@@ -90,9 +96,9 @@ export function InspectionRounds({ object, book, session }: { object: ObjectReco
         selected={round?.id === item.id} onPress={() => { choose(item.id); setEntry(""); }} />)}</View>
       {round && view && <>
         <Text style={ui.body}>{view.recorded} of {view.points.length} assigned points visited · {view.measured} comparable with earlier photos</Text>
-        <Text style={ui.muted}>Opened by {round.operator} · {timeLabel(round.formation)}</Text>
+        <Text style={ui.muted}>Opened by {round.operator} · {recordTimeLabel({ at: round.formation, local: round.formationLocal })}</Text>
         {round.completion ? <Text style={ui.muted}>
-          Closed by {round.completion.operator} · {timeLabel(round.completion.at)}
+          Closed by {round.completion.operator} · {recordTimeLabel(round.completion)}
         </Text> : <Action text="Close completed round" disabled={busy || view.pending.length > 0 ||
           view.needsRecovery || !operator.trim()} onPress={() => void close()} />}
       </>}
@@ -105,7 +111,7 @@ export function InspectionRounds({ object, book, session }: { object: ObjectReco
       </Text>
       {point.visit && <>
         <Text style={ui.body}>{point.visit.note}</Text>
-        <Text style={ui.muted}>{point.visit.operator} · {timeLabel(point.visit.at)} · {point.visit.observationId}</Text>
+        <Text style={ui.muted}>{point.visit.operator} · {recordTimeLabel(point.visit)} · {point.visit.observationId}</Text>
       </>}
       {point.comparison && <ComparisonView result={point.comparison} />}
       {(point.state === "pending" && !round?.completion || point.observation) && <Action
@@ -136,7 +142,7 @@ function InspectForm({ point, busy, inspector, save }: {
       Capture a photograph of this point before recording the inspection.
     </Text>}
     <View style={ui.row}>{options.map((photo) => <Action key={photo.id}
-      text={`${photo.id} · ${timeLabel(photo.capturedAt)}`} selected={photo.id === selected}
+      text={`${photo.id} · ${recordTimeLabel(photo)}`} selected={photo.id === selected}
       onPress={() => setSelected(photo.id)} />)}</View>
     <View style={ui.row}>
       {from > 0 && <Action text="Newer photos" onPress={() => setFrom(from - shown)} />}

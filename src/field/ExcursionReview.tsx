@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import type { ObjectRecord } from "../assessment/evidence.ts";
 import { excursionEpisodes } from "../climate/episodes.ts";
 import type { Workbook } from "../journal/workbook.ts";
-import { Action, Entry, Panel, errorText, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, errorText, recordTimeLabel, ui } from "./design.tsx";
 
 const scopes = ["all", "temperature", "humidity"] as const;
 
@@ -55,7 +55,7 @@ export function ExcursionReview({ object, book }: { object: ObjectRecord; book: 
       <Text style={ui.body}>The start and end are the times of the first and last flagged readings.</Text>
       {rows.slice(0, limit).map((row, index) => <View key={`${row.location}/${row.metric}/${row.from}/${index}`} style={ui.warn}>
         <Text style={[ui.body, ui.bold]}>{row.location} · {row.direction} {row.metric}</Text>
-        <Text style={ui.body}>{timeLabel(row.from)} to {timeLabel(row.to)}</Text>
+        <Text style={ui.body}>{recordTimeLabel({ at: row.from, local: row.fromLocal })} to {recordTimeLabel({ at: row.to, local: row.toLocal })}</Text>
         <Text style={ui.muted}>
           Extreme {row.extremum}{row.metric === "temperature" ? " °C" : "% RH"} · limit {row.boundary} · {row.readings.length} readings
         </Text>

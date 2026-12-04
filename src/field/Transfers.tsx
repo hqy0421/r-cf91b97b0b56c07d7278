@@ -4,7 +4,8 @@ import type { ObjectRecord } from "../assessment/evidence.ts";
 import { inspectTransfer } from "../custody/transfer.ts";
 import type { Transfer } from "../custody/transfer.ts";
 import type { Session, Workbook } from "../journal/workbook.ts";
-import { Action, Entry, Panel, errorText, parseTime, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, errorText, recordTimeLabel, ui } from "./design.tsx";
+import { LocalTimeField, useLocalTimeDraft } from "./TimeEntry.tsx";
 import { ComparisonView, EvidencePhoto } from "./Review.tsx";
 
 function Dossier({ transfer, object, book }: { transfer: Transfer; object: ObjectRecord; book: Workbook }) {
@@ -13,6 +14,11 @@ function Dossier({ transfer, object, book }: { transfer: Transfer; object: Objec
   const photo = book.observations.find(item => item.id === photoId && item.objectId === object.id);
   return (
     <>
+      {result.chronology && result.chronology.kind !== "in-order" && (
+        <Text style={result.chronology.ordered ? ui.muted : ui.error} accessibilityLiveRegion="polite">
+          {result.chronology.message}
+        </Text>
+      )}
       {result.rows.map(row => (
         <Panel key={row.anchorId} title={object.anchors.find(item => item.id === row.anchorId)?.label ?? row.anchorId}>
           <View style={ui.row}>
@@ -31,10 +37,10 @@ function Dossier({ transfer, object, book }: { transfer: Transfer; object: Objec
         <Text style={ui.body}>{result.climate.readings.length} readings · {result.climate.flagged.length} outside material limits</Text>
         {result.climate.flagged.map(({ reading, flags }) => (
           <Text key={reading.id} style={ui.error}>
-            {reading.location} · {timeLabel(reading.at)} · {reading.celsius} °C / {reading.humidity}% RH · {flags.join(", ")}
+            {reading.location} · {recordTimeLabel(reading)} · {reading.celsius} °C / {reading.humidity}% RH · {flags.join(", ")}
           </Text>
         ))}
-        {result.climate.notes.map(note => <Text key={note.id} style={ui.muted}>{timeLabel(note.at)} · {note.text}</Text>)}
+        {result.climate.notes.map(note => <Text key={note.id} style={ui.muted}>{recordTimeLabel(note)} · {note.text}</Text>)}
       </Panel>
     </>
   );
@@ -43,9 +49,9 @@ function Dossier({ transfer, object, book }: { transfer: Transfer; object: Objec
 export function Transfers({ object, book, session }: { object: ObjectRecord; book: Workbook; session: Session }) {
   const [selection, setSelection] = useState<string>();
   const [place, setPlace] = useState("");
-  const [time, setTime] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const clock = useLocalTimeDraft();
   const relevant = book.transfers.filter(item => item.objectId === object.id).reverse();
   const active = relevant.find(item => !item.in);
   const selected = relevant.find(item => item.id === selection) ?? relevant[0];
@@ -55,13 +61,14 @@ export function Transfers({ object, book, session }: { object: ObjectRecord; boo
     setError("");
     setBusy(true);
     try {
-      const value = { at: parseTime(time), place, objectId: object.id };
+      const moment = clock.resolve();
+      const value = { at: moment.at, local: moment.local, place, objectId: object.id };
       const result = await session.submit(active
         ? { kind: "receive", value: { ...value, transferId: active.id } }
         : { kind: "dispatch", value });
       setSelection(active?.id ?? result.transfers.at(-1)?.id);
       setPlace("");
-      setTime("");
+      clock.reset();
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -74,10 +81,10 @@ export function Transfers({ object, book, session }: { object: ObjectRecord; boo
       <Text style={ui.title}>Transfer condition</Text>
       <Panel title={active ? "Receive open transfer" : "Dispatch object"}>
         <Text style={ui.body}>{active
-          ? `Open since ${timeLabel(active.out.at)} · ${active.out.place}`
+          ? `Open since ${recordTimeLabel(active.out)} · ${active.out.place}`
           : "Dispatch records the latest evidence available at the checkpoint for each inspection point."}</Text>
         <Entry label={active ? "Receipt location" : "Dispatch location"} value={place} onChange={setPlace} />
-        <Entry label="UTC time (YYYY-MM-DD HH:mm, optional)" value={time} onChange={setTime} />
+        <LocalTimeField draft={clock} />
         <Action text={active ? "Sign receipt" : "Sign dispatch"} onPress={() => void sign()} disabled={busy} primary />
         {error ? <Text style={ui.error} accessibilityRole="alert">{error}</Text> : null}
       </Panel>
@@ -91,10 +98,13 @@ export function Transfers({ object, book, session }: { object: ObjectRecord; boo
           </View>
           {selected && (
             <>
-              <Text style={ui.body}>Dispatch · {selected.out.place} · {timeLabel(selected.out.at)}</Text>
+              <Text style={ui.body}>Dispatch · {selected.out.place} · {recordTimeLabel(selected.out)}</Text>
               <Text style={ui.body}>{selected.in
-                ? `Receipt · ${selected.in.place} · ${timeLabel(selected.in.at)}`
+                ? `Receipt · ${selected.in.place} · ${recordTimeLabel(selected.in)}`
                 : "Awaiting receipt"}</Text>
+              {selected.in && inspectTransfer(selected, object, book.observations, book.readings, book.notes, Date.now()).chronology?.wallReversed
+                ? <Text style={ui.muted}>Wall-clock labels differ by zone offset; absolute order is valid.</Text>
+                : null}
             </>
           )}
         </Panel>

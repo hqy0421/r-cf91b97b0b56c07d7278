@@ -1,6 +1,7 @@
 import type { Media, ObjectRecord, Observation } from "../assessment/evidence.ts";
 import { dispatch, receive } from "../custody/transfer.ts";
 import type { Workbook } from "./workbook.ts";
+import { localClockAt } from "../time/clock.ts";
 
 export const OBJECTS: ObjectRecord[] = [
   {
@@ -73,8 +74,16 @@ export function sampleWorkbook(): Workbook {
     note: "Crease photographed through its mount.",
   });
   const observations = [first, second, arrival, repeat, print];
-  const outbound = dispatch("transfer-6", OBJECTS[0], observations, sampleTime + hour * 2, "Study store");
-  const inbound = receive(outbound, OBJECTS[0], observations, sampleTime + hour * 6, "North gallery");
+  // The seeded handover crosses zones: the Study-store dispatch is signed in
+  // Shanghai wall time (UTC+8), the North-gallery receipt in New York wall
+  // time (UTC-5). The wall labels run backwards (19:00 vs 10:00) while the
+  // absolute instants stay in order (11:00Z -> 15:00Z).
+  const outboundAt = sampleTime + hour * 2;
+  const inboundAt = sampleTime + hour * 6;
+  const outbound = dispatch("transfer-6", OBJECTS[0], observations, outboundAt, "Study store",
+    localClockAt(outboundAt, "Asia/Shanghai"));
+  const inbound = receive(outbound, OBJECTS[0], observations, inboundAt, "North gallery",
+    localClockAt(inboundAt, "America/New_York"));
   return {
     version: 1,
     nextId: 11,
@@ -82,12 +91,16 @@ export function sampleWorkbook(): Workbook {
     observations,
     transfers: [inbound],
     readings: [
-      { id: "reading-7", objectId: "vessel", at: sampleTime + hour * 2, celsius: 20, humidity: 52, location: "Study store" },
-      { id: "reading-8", objectId: "vessel", at: sampleTime + hour * 4, celsius: 22, humidity: 68, location: "Loading bay" },
-      { id: "reading-9", objectId: "vessel", at: sampleTime + hour * 7, celsius: 21, humidity: 50, location: "North gallery" },
+      { id: "reading-7", objectId: "vessel", at: sampleTime + hour * 2, celsius: 20, humidity: 52, location: "Study store",
+        local: localClockAt(sampleTime + hour * 2, "Asia/Shanghai") },
+      { id: "reading-8", objectId: "vessel", at: sampleTime + hour * 4, celsius: 22, humidity: 68, location: "Loading bay",
+        local: localClockAt(sampleTime + hour * 4, "Europe/Berlin") },
+      { id: "reading-9", objectId: "vessel", at: sampleTime + hour * 7, celsius: 21, humidity: 50, location: "North gallery",
+        local: localClockAt(sampleTime + hour * 7, "America/New_York") },
     ],
     notes: [
-      { id: "note-10", objectId: "vessel", at: sampleTime + hour * 5, text: "Arrival photo was taken through the packing aperture." },
+      { id: "note-10", objectId: "vessel", at: sampleTime + hour * 5, text: "Arrival photo was taken through the packing aperture.",
+        local: localClockAt(sampleTime + hour * 5, "Europe/London") },
     ],
   };
 }

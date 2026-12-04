@@ -5,7 +5,7 @@ import type { ObjectRecord } from "../assessment/evidence.ts";
 import type { View as PhotoView } from "../optics/geometry.ts";
 import { orientationLabel, photoAnalysis } from "../optics/capture-quality.ts";
 import type { Workbook } from "../journal/workbook.ts";
-import { Action, Entry, Panel, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, recordTimeLabel, ui } from "./design.tsx";
 import { ComparisonView, EvidencePhoto, comparisonReason } from "./Review.tsx";
 
 const sourceOptions = ["all", "sample", "device"] as const;
@@ -75,7 +75,7 @@ export function PlateLibrary({ object, book }: { object: ObjectRecord; book: Wor
         <View key={row.item.id} style={ui.stack}>
           <Action text={`${row.item.id} · ${row.anchor}`} selected={chosen === row.item.id}
             onPress={() => setChosen(chosen === row.item.id ? "" : row.item.id)} />
-          <Text style={ui.muted}>{timeLabel(row.item.capturedAt)} · {row.item.view}</Text>
+          <Text style={ui.muted}>{recordTimeLabel(row.item)} · {row.item.view}</Text>
           <Text style={ui.body}>{row.lengthMm === null
             ? comparisonReason(row.reason ?? "missing-trace")
             : `${row.lengthMm.toFixed(2)} mm`}</Text>

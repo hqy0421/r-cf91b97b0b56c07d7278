@@ -5,7 +5,7 @@ import { inspectionDocument, dossierText } from "../custody/dossier.ts";
 import { needsReview, transferInventory } from "../custody/inventory.ts";
 import type { TransferRow } from "../custody/inventory.ts";
 import type { Workbook } from "../journal/workbook.ts";
-import { Action, Entry, Panel, errorText, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, errorText, recordTimeLabel, timeLabel, ui } from "./design.tsx";
 
 const statuses = ["all", "in-transit", "received"] as const;
 
@@ -48,7 +48,7 @@ export function CustodyRegister({ object, book }: { object: ObjectRecord; book: 
   return <View style={ui.stack}>
     <Text style={ui.title}>Custody register</Text>
     <Panel title="Find a transfer">
-      <Entry label="Transfer reference or station" value={text} onChange={(value) => { setText(value); clearDetails(); }} />
+      <Entry label="Transfer reference, station or original local time" value={text} onChange={(value) => { setText(value); clearDetails(); }} />
       <View style={ui.row}>
         {statuses.map((item) => <Action key={item} text={item === "all" ? "All transfers" : item.replace("-", " ")}
           selected={status === item} onPress={() => { setStatus(item); clearDetails(); }} />)}
@@ -65,7 +65,8 @@ export function CustodyRegister({ object, book }: { object: ObjectRecord; book: 
       {result.rows.length === 0 && <Text style={ui.body}>No transfers match these filters.</Text>}
       {result.rows.slice(0, limit).map((item) => <View key={item.transfer.id} style={needsReview(item) ? ui.warn : ui.standout}>
         <Text style={[ui.body, ui.bold]}>{item.transfer.out.place} → {item.transfer.in?.place ?? "Awaiting receipt"}</Text>
-        <Text style={ui.muted}>{item.transfer.id} · {timeLabel(item.transfer.out.at)} · {item.elapsedMinutes} min</Text>
+        <Text style={ui.muted}>{item.transfer.id} · out {recordTimeLabel(item.transfer.out)}
+          {item.transfer.in ? ` · in ${recordTimeLabel(item.transfer.in)}` : ""} · {item.elapsedMinutes} min</Text>
         <Text style={ui.body}>{item.departureReady} dispatch photos · {item.arrivalReady} receipt photos · {item.excursions} environmental flags</Text>
         <Findings item={item} labels={labels} />
         <Action text={`Open ${item.transfer.id}`} selected={focus === item.transfer.id}

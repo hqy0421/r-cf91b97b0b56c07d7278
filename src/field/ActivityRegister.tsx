@@ -6,7 +6,7 @@ import { workbookAudit } from "../journal/notebook-audit.ts";
 import type { Workbook } from "../journal/workbook.ts";
 import type { ObjectRecord } from "../assessment/evidence.ts";
 import { EvidencePhoto } from "./Review.tsx";
-import { Action, Entry, Panel, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, recordTimeLabel, ui } from "./design.tsx";
 
 const options: { id: ActivityType | "all"; label: string }[] = [
   { id: "all", label: "All activity" }, { id: "photo", label: "Photos" },
@@ -53,7 +53,7 @@ export function ActivityRegister({ object, book }: { object: ObjectRecord; book:
       {activity.events.length === 0 && <Text style={ui.body}>No entries match these filters.</Text>}
       {activity.events.map((event) => <View key={event.key} style={ui.standout}>
         <Text style={[ui.body, ui.bold]}>{labels[event.type]} · {event.title}</Text>
-        <Text style={ui.muted}>{event.object} · {event.id} · {timeLabel(event.at)}</Text>
+        <Text style={ui.muted}>{event.object} · {event.id} · {recordTimeLabel(event)}</Text>
         <Text style={ui.body}>{event.detail}</Text>
         {event.photo && <Action text={expanded === event.key ? "Hide photo" : "Open photo"}
           selected={expanded === event.key} onPress={() => setExpanded(expanded === event.key ? "" : event.key)} />}

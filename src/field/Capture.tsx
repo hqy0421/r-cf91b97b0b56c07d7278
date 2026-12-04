@@ -5,6 +5,7 @@ import { calibrate, traceLength } from "../optics/geometry.ts";
 import type { Point, Ruler, View as Direction } from "../optics/geometry.ts";
 import { photosFor } from "../journal/sample.ts";
 import type { Session } from "../journal/workbook.ts";
+import { localClockAt } from "../time/clock.ts";
 import { Action, Entry, Panel, errorText, ui } from "./design.tsx";
 import { CameraPanel } from "./CameraPanel";
 import { PhotoCanvas } from "./PhotoCanvas.tsx";
@@ -56,9 +57,11 @@ export function Capture({ object, session }: { object: ObjectRecord; session: Se
       if (marks.length === 1 || (!ruler && (mm.trim() || verified))) {
         throw new Error("Complete both ruler points or clear the ruler.");
       }
+      const capturedAt = Date.now();
       const result = await session.submit({
         kind: "observe",
-        value: { objectId: object.id, anchorId: anchor, media, view, ruler, trace, note: note.trim(), capturedAt: Date.now() },
+        value: { objectId: object.id, anchorId: anchor, media, view, ruler, trace, note: note.trim(),
+          capturedAt, local: localClockAt(capturedAt) },
       });
       selectPhoto(null);
       setNote("");

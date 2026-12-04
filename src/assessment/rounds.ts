@@ -1,19 +1,21 @@
 import { compare, observationsFor } from "./evidence.ts";
 import type { Comparison, ObjectRecord, Observation } from "./evidence.ts";
+import type { LocalClock } from "../time/clock.ts";
 
 export type InspectionRound = {
   id: string;
   objectId: string;
   formation: number;
+  formationLocal?: LocalClock | null;
   label: string;
   operator: string;
   anchors: string[];
-  visits: { anchorId: string; observationId: string; note: string; at: number; operator: string }[];
-  completion: { at: number; operator: string } | null;
+  visits: { anchorId: string; observationId: string; note: string; at: number; local?: LocalClock | null; operator: string }[];
+  completion: { at: number; local?: LocalClock | null; operator: string } | null;
 };
 
-type Create = { label: string; operator: string; when: number; anchors: string[] };
-type Inspect = { anchorId: string; observationId: string; note: string; at: number; operator: string };
+type Create = { label: string; operator: string; when: number; whenLocal?: LocalClock | null; anchors: string[] };
+type Inspect = { anchorId: string; observationId: string; note: string; at: number; local?: LocalClock | null; operator: string };
 
 function boundedText(value: string, caption: string, limit: number) {
   const text = value.trim();
@@ -32,7 +34,8 @@ export function beginRound(object: ObjectRecord, id: string, input: Create): Ins
     throw new Error("Choose one or more distinct inspection points from this object.");
   }
   return {
-    id, objectId: object.id, formation: input.when, label: boundedText(input.label, "a round title", 80),
+    id, objectId: object.id, formation: input.when, formationLocal: input.whenLocal ?? null,
+    label: boundedText(input.label, "a round title", 80),
     operator: boundedText(input.operator, "an inspector", 80), anchors: [...input.anchors],
     visits: [], completion: null,
   };
@@ -50,14 +53,14 @@ export function noteRoundInspection(round: InspectionRound, photos: readonly Obs
     throw new Error("Choose a photograph from this object and point captured before this inspection.");
   }
   const visit = {
-    anchorId: input.anchorId, observationId: photo.id, at: input.at,
+    anchorId: input.anchorId, observationId: photo.id, at: input.at, local: input.local ?? null,
     note: boundedText(input.note, "an inspection note", 500),
     operator: boundedText(input.operator, "an inspector", 80),
   };
   return { ...round, visits: [...round.visits, visit] };
 }
 
-export function closeRound(round: InspectionRound, at: number, operator: string): InspectionRound {
+export function closeRound(round: InspectionRound, at: number, operator: string, local?: LocalClock | null): InspectionRound {
   timeValid(at);
   if (round.completion || at < round.formation || round.visits.some((row) => row.at > at)) {
     throw new Error("A round can close once, after its last inspection.");
@@ -65,7 +68,7 @@ export function closeRound(round: InspectionRound, at: number, operator: string)
   if (round.anchors.some((anchor) => !round.visits.some((row) => row.anchorId === anchor))) {
     throw new Error("Record every assigned point before closing the round.");
   }
-  return { ...round, completion: { at, operator: boundedText(operator, "an inspector", 80) } };
+  return { ...round, completion: { at, local: local ?? null, operator: boundedText(operator, "an inspector", 80) } };
 }
 
 export type RoundPoint = {

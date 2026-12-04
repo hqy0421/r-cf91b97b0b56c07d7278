@@ -4,7 +4,7 @@ import type { ObjectRecord } from "../assessment/evidence.ts";
 import { transferStations } from "../custody/stations.ts";
 import { excursions } from "../climate/conditions.ts";
 import type { Workbook } from "../journal/workbook.ts";
-import { Action, Panel, timeLabel, ui } from "./design.tsx";
+import { Action, Panel, recordTimeLabel, timeLabel, ui } from "./design.tsx";
 
 export function JourneyView({ object, book }: { object: ObjectRecord; book: Workbook }) {
   const journeys = useMemo(() => book.transfers.filter((row) => row.objectId === object.id)
@@ -47,7 +47,7 @@ export function JourneyView({ object, book }: { object: ObjectRecord; book: Work
       {(!flaggedOnly ? selected.readings : selected.outside).slice(0, limit).map((row) =>
         <View key={row.id} style={ui.stack}>
           <Text style={ui.body}>{row.celsius} °C · {row.humidity}% RH</Text>
-          <Text style={ui.muted}>{row.id} · {timeLabel(row.at)}</Text>
+          <Text style={ui.muted}>{row.id} · {recordTimeLabel(row)}</Text>
           <Text style={ui.muted}>{excursions(object.material, row).join(" and ") || "Inside limits"}</Text>
         </View>)}
       {(flaggedOnly ? selected.outside : selected.readings).length > limit &&
@@ -56,7 +56,7 @@ export function JourneyView({ object, book }: { object: ObjectRecord; book: Work
     {derived && <Panel title="Travel notes">
       {derived.notes.length === 0 && <Text style={ui.muted}>No notes recorded in the journey window.</Text>}
       {derived.notes.map((row) => <View key={row.id} style={ui.stack}>
-        <Text style={ui.muted}>{timeLabel(row.at)} · {row.id}</Text>
+        <Text style={ui.muted}>{recordTimeLabel(row)} · {row.id}</Text>
         <Text style={ui.body}>{row.text}</Text>
       </View>)}
     </Panel>}

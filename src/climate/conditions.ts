@@ -1,14 +1,24 @@
 import type { Material } from "../assessment/evidence.ts";
+import type { LocalClock } from "../time/clock.ts";
 
 export type Reading = {
   id: string;
   objectId: string;
+  /** Absolute instant (epoch ms) used for window membership and ordering. */
   at: number;
+  /** The local wall time and offset the sensor operator saw and entered. */
+  local?: LocalClock | null;
   celsius: number;
   humidity: number;
   location: string;
 };
-export type Explanation = { id: string; objectId: string; at: number; text: string };
+export type Explanation = {
+  id: string;
+  objectId: string;
+  at: number;
+  local?: LocalClock | null;
+  text: string;
+};
 
 const limits = {
   "glazed-ceramic": { minC: 15, maxC: 28, minRH: 35, maxRH: 65 },

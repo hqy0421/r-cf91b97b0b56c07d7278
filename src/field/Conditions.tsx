@@ -3,16 +3,17 @@ import { Text, View } from "react-native";
 import type { ObjectRecord } from "../assessment/evidence.ts";
 import { conditionLimits, excursions } from "../climate/conditions.ts";
 import type { Command, Session, Workbook } from "../journal/workbook.ts";
-import { Action, Entry, Panel, errorText, parseTime, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, errorText, recordTimeLabel, ui } from "./design.tsx";
+import { LocalTimeField, useLocalTimeDraft } from "./TimeEntry.tsx";
 
 export function Conditions({ object, book, session }: { object: ObjectRecord; book: Workbook; session: Session }) {
   const [place, setPlace] = useState("");
   const [celsius, setCelsius] = useState("");
   const [rh, setRh] = useState("");
-  const [time, setTime] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const clock = useLocalTimeDraft();
   const limits = conditionLimits(object.material);
 
   async function save(kind: "read" | "explain") {
@@ -20,14 +21,16 @@ export function Conditions({ object, book, session }: { object: ObjectRecord; bo
     setError("");
     setBusy(true);
     try {
-      const ref = { objectId: object.id, at: parseTime(time) };
+      const moment = clock.resolve();
       if (kind === "read" && (!celsius.trim() || !rh.trim())) throw new Error("Enter both a temperature and humidity.");
       const command: Command = kind === "read"
-        ? { kind, value: { ...ref, celsius: Number(celsius), humidity: Number(rh), location: place.trim() } }
-        : { kind, value: { ...ref, text: note } };
+        ? { kind, value: { objectId: object.id, at: moment.at, local: moment.local,
+          celsius: Number(celsius), humidity: Number(rh), location: place.trim() } }
+        : { kind, value: { objectId: object.id, at: moment.at, local: moment.local, text: note } };
       await session.submit(command);
       if (kind === "read") { setPlace(""); setCelsius(""); setRh(""); }
       else setNote("");
+      clock.reset();
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -41,7 +44,7 @@ export function Conditions({ object, book, session }: { object: ObjectRecord; bo
     <View style={ui.stack}>
       <Text style={ui.title}>Conditions and explanations</Text>
       <Panel title="Field entry">
-        <Entry label="UTC time (YYYY-MM-DD HH:mm, optional)" value={time} onChange={setTime} />
+        <LocalTimeField draft={clock} />
         <Text style={ui.muted}>Material limits · {limits.minC}–{limits.maxC} °C · {limits.minRH}–{limits.maxRH}% RH</Text>
         <Entry label="Reading location" value={place} onChange={setPlace} />
         <Entry label="Temperature (°C)" value={celsius} onChange={setCelsius} decimal />
@@ -58,14 +61,14 @@ export function Conditions({ object, book, session }: { object: ObjectRecord; bo
           return (
             <View key={item.id} style={flags.length ? ui.warn : ui.standout}>
               <Text style={ui.body}>{item.location} · {item.celsius} °C / {item.humidity}% RH</Text>
-              <Text style={ui.muted}>{timeLabel(item.at)}{flags.length ? ` · Outside limits: ${flags.join(", ")}` : ""}</Text>
+              <Text style={ui.muted}>{recordTimeLabel(item)}{flags.length ? ` · Outside limits: ${flags.join(", ")}` : ""}</Text>
             </View>
           );
         })}
       </Panel>
       <Panel title="Change explanations">
         {notes.length === 0 && <Text style={ui.muted}>No explanations recorded.</Text>}
-        {notes.map(item => <Text key={item.id} style={ui.body}>{timeLabel(item.at)} · {item.text}</Text>)}
+        {notes.map(item => <Text key={item.id} style={ui.body}>{recordTimeLabel(item)} · {item.text}</Text>)}
       </Panel>
     </View>
   );

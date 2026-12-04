@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import type { ObjectRecord } from "../assessment/evidence.ts";
 import { environmentalSeries } from "../climate/series.ts";
 import type { Workbook } from "../journal/workbook.ts";
-import { Action, Entry, Panel, errorText, parseTime, timeLabel, ui } from "./design.tsx";
+import { Action, Entry, Panel, errorText, parseTime, recordTimeLabel, timeLabel, ui } from "./design.tsx";
 
 type Dates = { from?: number; through?: number };
 const empty = { from: "", through: "" };
@@ -46,7 +46,7 @@ export function ClimateStudy({ object, book }: { object: ObjectRecord; book: Wor
   return <View style={ui.stack}>
     <Text style={ui.title}>Environment review</Text>
     <Panel title="Time window">
-      <Text style={ui.muted}>Use UTC minute dates. Blank fields include all available readings on that side.</Text>
+      <Text style={ui.muted}>Filter bounds use UTC minute dates. Record lines show the originally entered local time and offset. Blank fields include all available readings on that side.</Text>
       <Entry label="From (YYYY-MM-DD HH:mm)" value={draft.from}
         onChange={(from) => setDraft((value) => ({ ...value, from }))} />
       <Entry label="Through (YYYY-MM-DD HH:mm)" value={draft.through}
@@ -80,7 +80,7 @@ export function ClimateStudy({ object, book }: { object: ObjectRecord; book: Wor
         <Text style={ui.body}>
           {row.reading.location} · {row.reading.celsius} °C · {row.reading.humidity}% RH
         </Text>
-        <Text style={ui.muted}>{row.reading.id} · {timeLabel(row.reading.at)}</Text>
+        <Text style={ui.muted}>{row.reading.id} · {recordTimeLabel(row.reading)}</Text>
         {row.minutesSincePrior !== null && <Text style={ui.muted}>
           {row.minutesSincePrior.toFixed(1)} min since the previous reading at this location
         </Text>}
@@ -91,7 +91,7 @@ export function ClimateStudy({ object, book }: { object: ObjectRecord; book: Wor
     <Panel title="Condition explanations">
       {report.notes.length === 0 && <Text style={ui.body}>No explanation in this window.</Text>}
       {report.notes.map((note) => <View key={note.id} style={ui.stack}>
-        <Text style={ui.muted}>{timeLabel(note.at)} · {note.id}</Text>
+        <Text style={ui.muted}>{recordTimeLabel(note)} · {note.id}</Text>
         <Text style={ui.body}>{note.text}</Text>
       </View>)}
     </Panel>

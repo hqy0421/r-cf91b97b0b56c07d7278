@@ -1,5 +1,6 @@
 import { calibrate, traceLength, validPoint, validSize } from "../optics/geometry.ts";
 import type { Point, Ruler, Size, View } from "../optics/geometry.ts";
+import type { LocalClock } from "../time/clock.ts";
 
 export type Material = "glazed-ceramic" | "paper";
 export type Anchor = { id: string; label: string; description: string };
@@ -15,7 +16,10 @@ export type Observation = {
   id: string;
   objectId: string;
   anchorId: string;
+  /** Absolute capture instant (epoch ms). */
   capturedAt: number;
+  /** Local clock shown by the device at capture, preserved across later zone changes. */
+  local?: LocalClock | null;
   view: View;
   media: Media;
   ruler: Ruler | null;

@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { compare, measure, observationsFor } from "../assessment/evidence.ts";
 import type { Comparison, Observation, ObjectRecord } from "../assessment/evidence.ts";
 import type { Workbook } from "../journal/workbook.ts";
-import { Action, Panel, timeLabel, ui } from "./design.tsx";
+import { Action, Panel, recordTimeLabel, ui } from "./design.tsx";
 import { PhotoCanvas } from "./PhotoCanvas.tsx";
 
 const labels: Record<string, string> = {
@@ -41,7 +41,7 @@ export function EvidencePhoto({ observation }: { observation: Observation }) {
     <View style={ui.stack}>
       <PhotoCanvas media={observation.media}
         ruler={observation.ruler ? [observation.ruler.from, observation.ruler.to] : []} trace={observation.trace} />
-      <Text style={ui.muted}>{observation.id} · {timeLabel(observation.capturedAt)} · {observation.view}</Text>
+      <Text style={ui.muted}>{observation.id} · {recordTimeLabel(observation)} · {observation.view}</Text>
       <Text style={ui.body}>{length.millimeters !== null
         ? `Measured ${length.millimeters.toFixed(2)} mm`
         : length.issue ? comparisonReason(length.issue) : "No measured crack trace"}</Text>
@@ -61,7 +61,7 @@ function Pairs({ items }: { items: Observation[] }) {
         {items.length === 0 && <Text style={ui.body}>Capture a photograph for this inspection point.</Text>}
         {items.map(item => (
           <View key={item.id} style={ui.stack}>
-            <Text style={ui.muted}>{item.id} · {timeLabel(item.capturedAt)} · {item.view}</Text>
+            <Text style={ui.muted}>{item.id} · {recordTimeLabel(item)} · {item.view}</Text>
             <View style={ui.row}>
               <Action text={`Before ${item.id}`} selected={before?.id === item.id} onPress={() => setLeft(item.id)} />
               <Action text={`After ${item.id}`} selected={after?.id === item.id} onPress={() => setRight(item.id)} />

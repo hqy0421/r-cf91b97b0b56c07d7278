@@ -1,4 +1,5 @@
 import type { ObjectRecord, Observation } from "./evidence.ts";
+import type { LocalClock } from "../time/clock.ts";
 
 export const carePriorities = ["routine", "soon", "urgent"] as const;
 export type CarePriority = typeof carePriorities[number];
@@ -11,18 +12,22 @@ export type CareTask = {
   action: string;
   openedBy: string;
   openedAt: number;
+  openedLocal?: LocalClock | null;
   dueAt: number;
+  dueLocal?: LocalClock | null;
   priority: CarePriority;
   note: string;
-  closure?: { result: string; closedAt: number; closedBy: string };
+  closure?: { result: string; closedAt: number; closedLocal?: LocalClock | null; closedBy: string };
 };
 
 type Open = {
   anchorId: string; evidenceId: string; action: string; openedBy: string;
-  openedAt: number; dueAt: number; priority: CarePriority; note: string;
+  openedAt: number; openedLocal?: LocalClock | null;
+  dueAt: number; dueLocal?: LocalClock | null;
+  priority: CarePriority; note: string;
 };
 
-type Close = { result: string; closedAt: number; closedBy: string };
+type Close = { result: string; closedAt: number; closedLocal?: LocalClock | null; closedBy: string };
 export type CareState = "overdue" | "open" | "completed";
 
 function text(value: string, description: string, limit: number) {
@@ -57,7 +62,9 @@ export function openCareTask(object: ObjectRecord, observations: readonly Observ
     action: text(input.action, "an action title", 100),
     openedBy: text(input.openedBy, "the conservator’s name", 100),
     openedAt,
+    openedLocal: input.openedLocal ?? null,
     dueAt,
+    dueLocal: input.dueLocal ?? null,
     priority: input.priority,
     note: text(input.note, "an explanation for the action", 800),
   };
@@ -69,7 +76,8 @@ export function finishCareTask(task: CareTask, input: Close): CareTask {
   if (closedAt < task.openedAt) throw new Error("Completion cannot precede assignment.");
   return {
     ...task, closure: {
-      closedAt, closedBy: text(input.closedBy, "the closing conservator’s name", 100),
+      closedAt, closedLocal: input.closedLocal ?? null,
+      closedBy: text(input.closedBy, "the closing conservator’s name", 100),
       result: text(input.result, "the recorded outcome", 800),
     },
   };

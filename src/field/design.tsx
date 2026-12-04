@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { formatClock, utcLabel } from "../time/clock.ts";
+import type { LocalClock } from "../time/clock.ts";
 
 export const colors = {
   ink: "#231e1b", muted: "#5d5148", paper: "#f7f3eb", card: "#fffdf9",
@@ -62,8 +64,26 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
   return <View style={ui.card}><Text style={ui.label}>{title}</Text>{children}</View>;
 }
 
+/** Absolute instant rendered as the legacy UTC label (used for range bounds and "now"). */
 export function timeLabel(ms: number): string {
-  return new Date(ms).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  return utcLabel(ms);
+}
+
+/**
+ * Label for a signed record: the original local wall time + offset the person
+ * entered, including the fall-back pass; falls back to UTC for older records
+ * that only carry an epoch.
+ */
+export function recordTimeLabel(marker: {
+  at?: number;
+  capturedAt?: number;
+  local?: LocalClock | null;
+} | null | undefined): string {
+  if (!marker) return "";
+  const at = marker.at ?? marker.capturedAt;
+  if (at === undefined) return "";
+  if (marker.local?.wall) return formatClock(marker.local);
+  return timeLabel(at);
 }
 
 export function parseTime(value: string): number {
